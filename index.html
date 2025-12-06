@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Countdown Timer</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      width: 380px;
+      margin: 50px auto;
+      padding: 20px;
+      text-align: center;
+      background: #eee;
+      border-radius: 10px;
+    }
+    input {
+      padding: 8px;
+      width: 110px;
+      font-size: 17px;
+      margin-bottom: 12px;
+    }
+    button {
+      padding: 8px 18px;
+      font-size: 17px;
+      cursor: pointer;
+    }
+    #display {
+      font-size: 38px;
+      margin-top: 20px;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+
+  <h2>⏳ Countdown Timer</h2>
+
+  <input id="secondsInput" type="number" min="1" placeholder="Seconds">
+  <br>
+  <button id="startBtn">Start</button>
+
+  <div id="display"></div>
+
+  <audio id="beepSound">
+    <source src="https://actions.google.com/sounds/v1/alarms/beep_short.ogg" type="audio/ogg">
+  </audio>
+
+<script>
+  let audioCtx;
+  const display = document.getElementById("display");
+  const startBtn = document.getElementById("startBtn");
+
+  function initAudio() {
+    // lazy create audio context only when needed
+    if (!audioCtx) {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new Ctx();
+      audioCtx.resume();
+    }
+  }
+
+  function playBeep() {
+    if (!audioCtx) return;
+
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+
+    osc.type = "sine";
+    osc.frequency.value = 900; // slightly lower pitch
+
+    gain.gain.value = 0.25;
+
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+
+    osc.start();
+    osc.stop(audioCtx.currentTime + 0.4);
+  }
+
+  startBtn.addEventListener("click", () => {
+    initAudio();
+
+    let seconds = parseInt(document.getElementById("secondsInput").value, 10);
+    if (!seconds || seconds < 1) {
+      alert("Please enter a number greater than zero.");
+      return;
+    }
+
+    display.textContent = seconds;
+
+    if (Notification.permission === "default") {
+      Notification.requestPermission();
+    }
+
+    const timer = setInterval(() => {
+      seconds--;
+      display.textContent = seconds;
+
+      if (seconds <= 0) {
+        clearInterval(timer);
+
+        if (Notification.permission === "granted") {
+          new Notification("⏰ Time’s up!");
+        } else {
+          alert("Time’s up!");
+        }
+
+        playBeep();
+        display.textContent = "Done";
+      }
+    }, 1000);
+  });
+</script>
+
+</body>
+</html>
